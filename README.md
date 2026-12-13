@@ -1,7 +1,7 @@
 # NavBie
 
 App Android que muestra la navegación de Google Maps en la pantalla TFT de una
-**KTM 390 Adventure** con KTM MY RIDE clásico (Waze se supone que funciona nunca lo probé 😅).
+**KTM 390 Adventure**  (Waze se supone que funciona nunca lo probé 😅).
 Junto a la flecha y la distancia, el tablero muestra la hora de llegada, los minutos
 que faltan, la batería del celular y la del intercomunicador.
 
