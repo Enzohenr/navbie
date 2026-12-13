@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Simulador TFT NavBie</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Saira+Semi+Condensed:wght@500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root { --ink:#d6e4f5; --dim:#55606e; --bg:#0b0d10; --orange:#ff7a00; }
+  * { box-sizing:border-box; }
+  body { margin:0; background:#16181c; color:#e8e8e8; font:15px/1.4 system-ui, sans-serif; }
+  header { padding:14px 16px 6px; }
+  header h1 { margin:0; font-size:18px; color:var(--orange); letter-spacing:.5px; }
+  header p { margin:4px 0 0; color:#9aa3ad; font-size:13px; }
+  .wrap { max-width:560px; margin:0 auto; padding:0 10px 30px; }
+  .bezel { background:#222; border-radius:18px; padding:10px; margin-top:8px; box-shadow:0 4px 18px #0008; }
+  #scr { position:relative; width:100%; aspect-ratio:520/440; background:var(--bg); border-radius:8px; overflow:hidden; }
+  #tft { position:absolute; left:0; top:0; width:520px; height:440px; transform-origin:0 0;
+         font-family:'Saira Semi Condensed', 'Arial Narrow', sans-serif; color:var(--ink); }
+  .f { position:absolute; white-space:nowrap; overflow:hidden; }
+  #icon { left:30px; top:78px; width:112px; height:112px; }
+  #flag { left:150px; top:84px; width:40px; height:40px; }
+  #eta { left:186px; top:78px; width:104px; text-align:right; font-size:25px; font-weight:600; }
+  #d2t { left:186px; top:106px; width:104px; text-align:right; font-size:25px; font-weight:600; }
+  #info { top:176px; font-size:44px; font-weight:700; text-align:center; }
+  #dist { top:218px; height:110px; font-size:84px; font-weight:700; text-align:right; direction:ltr; }
+  #unit { top:246px; font-size:42px; font-weight:600; }
+  #road { left:34px; top:316px; font-size:24px; font-weight:500; line-height:31px; white-space:pre; }
+  #clock { left:30px; top:392px; font-size:30px; font-weight:700; }
+  #gps { left:122px; top:399px; font-size:15px; font-weight:700; padding:0 5px; border-radius:3px; line-height:20px; }
+  #bt { left:178px; top:399px; width:18px; height:21px; border-radius:2px; background:var(--ink); }
+  #moto { left:30px; top:150px; width:270px; text-align:center; color:var(--dim); font-size:22px; white-space:normal; }
+  #tach { position:absolute; left:300px; top:40px; width:260px; height:400px; }
+  .caption { margin:10px 2px 0; min-height:42px; font-size:13px; color:#aeb6bf; }
+  .caption b { color:#fff; }
+  .row { display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; align-items:center; }
+  button, select { font:inherit; border-radius:10px; border:1px solid #333; background:#24272c; color:#eee; padding:9px 12px; }
+  button.main { background:var(--orange); border-color:var(--orange); color:#111; font-weight:700; }
+  button:active { transform:scale(.97); }
+  fieldset { border:1px solid #2c3036; border-radius:12px; margin:14px 0 0; padding:10px 12px; }
+  legend { color:var(--orange); font-weight:700; padding:0 6px; }
+  label { display:flex; align-items:center; gap:8px; margin:6px 0; }
+  label span { min-width:120px; color:#bbb; }
+  textarea { width:100%; min-height:90px; font:12px/1.3 ui-monospace, monospace; background:#101215; color:#ddd; border:1px solid #333; border-radius:10px; padding:8px; }
+  .note { color:#8a939d; font-size:12px; margin-top:6px; }
+</style>
+</head>
+<body>
+<header class="wrap">
+  <h1>Simulador TFT · NavBie</h1>
+  <p>Réplica aproximada de la pantalla de navegación de la KTM 390 Adventure. Íconos y letra dibujados a mano a partir de las fotos: sirve para decidir diseño; la última palabra la tiene la moto.</p>
+</header>
+<div class="wrap">
+  <div class="bezel"><div id="scr"><div id="tft">
+    <svg id="tach" viewBox="0 0 260 400"></svg>
+    <div id="icon" class="f"></div>
+    <div id="flag" class="f"></div>
+    <div id="eta" class="f"></div>
+    <div id="d2t" class="f"></div>
+    <div id="info" class="f"></div>
+    <div id="dist" class="f"></div>
+    <div id="unit" class="f"></div>
+    <div id="road" class="f"></div>
+    <div id="moto" class="f"></div>
+    <div id="clock" class="f">13:54</div>
+    <div id="gps" class="f">GPS</div>
+    <div id="bt" class="f"></div>
+  </div></div></div>
+
+  <div class="caption" id="cap">Elige una secuencia para empezar.</div>
+
+  <div class="row">
+    <button class="main" id="bDemo">▶ Diseño nuevo</button>
+    <button class="main" id="bRoute">▶ Ruta real de hoy</button>
+    <button id="bPause">⏸ Pausa</button>
+    <button id="bStep">Paso ⏭</button>
+    <select id="speed"><option value="0.5">0,5×</option><option value="1" selected>1×</option><option value="2">2×</option><option value="4">4×</option></select>
+  </div>
+
+  <fieldset>
+    <legend>Diseño</legend>
+    <label><span>Palabra inicio</span><select id="wStart"><option>RUTA</option><option>YA</option><option>GO</option><option>INICIO</option><option>VAMOS</option></select></label>
+    <label><span>Palabra recalculando</span><select id="wReroute"><option>NUEVA</option><option>RUTA</option><option>...</option><option>RE</option><option>Recalc.</option></select></label>
+    <label><span>Palabra fin</span><select id="wEnd"><option>FIN</option><option>OK</option><option>LISTO</option></select></label>
+    <label><span>Texto especial en</span><select id="slot"><option value="dist" selected>número gigante (~3 letras)</option><option value="info">centro (~5 letras)</option><option value="unit">unidad (~4 letras)</option></select></label>
+    <label><span>Ruedita</span><select id="spin"><option value="500" selected>cada 0,5 s</option><option value="300">cada 0,3 s</option><option value="1300">cada 1,3 s (prueba de hoy)</option><option value="0">sin ruedita</option></select></label>
+    <label><span>Inicio dura</span><select id="holdStart"><option value="0">lo que mande Maps (~0 s)</option><option value="3000" selected>mínimo 3 s</option><option value="5000">mínimo 5 s</option></select></label>
+    <label><input type="checkbox" id="corner" checked> Batería y red en la esquina</label>
+    <label><input type="checkbox" id="smallFlag" checked> Bandera chica (hoy la moto la dibuja siempre)</label>
+    <label><input type="checkbox" id="countdown" checked> Cuenta 3-2-1 al empezar</label>
+    <div class="note">Los textos que no caben se cortan como en el TFT. Número gigante: ~3 letras o 4 cifras, y si no cabe se pierde el comienzo (NUEVA → EVA). Unidad: ~4 letras, se corta el final. Centro: ~5 letras. Calle: ~14 mayúsculas por línea, en 2 líneas.</div>
+  </fieldset>
+
+  <fieldset>
+    <legend>Probar un mensaje</legend>
+    <textarea id="json" placeholder='Pega un texto de Maps, p. ej. «350 m · Gira a la derecha hacia Los Aromos | Llegada: 14:03», o un JSON {"UiContext":"guidance","UpdateUI":{...}}'></textarea>
+    <div class="row"><button id="bShow">Mostrar</button></div>
+  </fieldset>
+</div>
+
+<script>
+// ---------------------------------------------------------------- íconos
+const INK = '#d6e4f5';
+function arrowSvg(pts, opts = {}) {
+  const w = opts.w || 15, dash = opts.dash;
+  const [x1, y1] = pts[pts.length - 2], [x2, y2] = pts[pts.length - 1];
+  const a = Math.atan2(y2 - y1, x2 - x1), L = 26, W = 22;
+  const tip = [x2 + Math.cos(a) * 12, y2 + Math.sin(a) * 12];
+  const b1 = [x2 - Math.cos(a) * (L - 12) + Math.cos(a + Math.PI / 2) * W, y2 - Math.sin(a) * (L - 12) + Math.sin(a + Math.PI / 2) * W];
+  const b2 = [x2 - Math.cos(a) * (L - 12) - Math.cos(a + Math.PI / 2) * W, y2 - Math.sin(a) * (L - 12) - Math.sin(a + Math.PI / 2) * W];
+  const line = pts.map(p => p.join(',')).join(' ');
+  return `<polyline points="${line}" fill="none" stroke="${INK}" stroke-width="${w}" stroke-linejoin="miter" ${dash ? 'stroke-dasharray="7 6"' : ''}/>` +
+    `<polygon points="${tip.join(',')} ${b1.join(',')} ${b2.join(',')}" fill="${INK}"/>`;
+}
+function mirror(inner) { return `<g transform="translate(100,0) scale(-1,1)">${inner}</g>`; }
+function flagSvg(cells = 4) {
+  let s = `<rect x="14" y="10" width="7" height="86" fill="${INK}"/>`;
+  const x0 = 21, y0 = 12, cw = 64 / cells, ch = 48 / 3;
+  s += `<rect x="${x0}" y="${y0}" width="64" height="48" fill="${INK}"/>`;
+  for (let r = 0; r < 3; r++) for (let c = 0; c < cells; c++)
+    if ((r + c) % 2) s += `<rect x="${x0 + c * cw + 2}" y="${y0 + r * ch + 2}" width="${cw - 2}" height="${ch - 2}" fill="#0b0d10"/>`;
+  return s;
+}
+function rabSvg(n, left) {
+  const cx = 48, cy = 44, r = 21;
+  const ang = (90 - n * 22.5) * Math.PI / 180;
+  const sx = cx + Math.cos(ang) * r, sy = cy + Math.sin(ang) * r;
+  const ex = cx + Math.cos(ang) * (r + 26), ey = cy + Math.sin(ang) * (r + 26);
+  let s = `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="${INK}" stroke-width="13"/>`;
+  s += `<line x1="${cx}" y1="98" x2="${cx}" y2="${cy + r}" stroke="${INK}" stroke-width="13"/>`;
+  s += arrowSvg([[sx, sy], [ex, ey]], { w: 13 });
+  return left ? mirror(s) : s;
+}
+const ICONS = {
+  GO_STRAIGHT: () => arrowSvg([[50, 98], [50, 30]]),
+  KEEP_MIDDLE: () => arrowSvg([[50, 98], [50, 30]]),
+  HEAD_TO: () => arrowSvg([[50, 98], [50, 30]]),
+  QUITE_RIGHT: () => arrowSvg([[34, 98], [34, 34], [72, 34]]),
+  LIGHT_RIGHT: () => arrowSvg([[38, 98], [38, 58], [66, 30]]),
+  HEAVY_RIGHT: () => arrowSvg([[34, 98], [34, 22], [66, 56]]),
+  KEEP_RIGHT: () => `<line x1="38" y1="98" x2="38" y2="20" stroke="${INK}" stroke-width="6" opacity=".45"/>` + arrowSvg([[38, 98], [38, 66], [62, 44], [62, 30]]),
+  HIGHWAY_KEEP_RIGHT: () => ICONS.KEEP_RIGHT(),
+  UTURN_LEFT: () => arrowSvg([[66, 98], [66, 30], [32, 30], [32, 70]]),
+  LEAVE_HIGHWAY_RIGHT_LANE: () => `<line x1="38" y1="98" x2="38" y2="10" stroke="${INK}" stroke-width="7" opacity=".45"/>` + arrowSvg([[38, 98], [38, 62], [68, 32]]),
+  ENTER_HIGHWAY_RIGHT_LANE: () => `<line x1="62" y1="98" x2="62" y2="10" stroke="${INK}" stroke-width="7" opacity=".45"/>` + arrowSvg([[34, 98], [34, 72], [62, 46], [62, 30]]),
+  CHANGE_LINE: () => arrowSvg([[36, 98], [36, 70], [64, 46], [64, 30]]),
+  END: () => flagSvg(4),
+  START: () => `<path d="M50 96 C 38 76, 20 62, 20 42 A 30 30 0 1 1 80 42 C 80 62, 62 76, 50 96 Z" fill="${INK}"/>`,
+  UNDEFINED: () => arrowSvg([[50, 98], [50, 30]], { dash: true }),
+};
+['QUITE', 'LIGHT', 'HEAVY', 'KEEP', 'HIGHWAY_KEEP'].forEach(k => ICONS[k + '_LEFT'] = () => mirror(ICONS[k + '_RIGHT']()));
+ICONS.UTURN_RIGHT = () => mirror(ICONS.UTURN_LEFT());
+ICONS.LEAVE_HIGHWAY_LEFT_LANE = () => mirror(ICONS.LEAVE_HIGHWAY_RIGHT_LANE());
+ICONS.ENTER_HIGHWAY_LEFT_LANE = () => mirror(ICONS.ENTER_HIGHWAY_RIGHT_LANE());
+function iconSvg(name) {
+  let inner;
+  const m = /^RAB_SECT_(\d+)_(RH|LH)$/.exec(name || '');
+  if (m) inner = rabSvg(+m[1], m[2] === 'LH');
+  else inner = (ICONS[name] || ICONS.UNDEFINED)();
+  return `<svg viewBox="0 0 100 100" width="100%" height="100%">${inner}</svg>`;
+}
+
+// ---------------------------------------------------------------- medidas tipo TFT
+const $ = id => document.getElementById(id);
+const cv = document.createElement('canvas').getContext('2d');
+const FONT = "'Saira Semi Condensed'";
+function tw(text, size, weight) { cv.font = `${weight} ${size}px ${FONT}`; return cv.measureText(text).width; }
+let BOX = {};
+function calibrate() {
+  BOX.info = Math.max(tw('NUEVA', 44, 700), tw('LISTO', 44, 700)) * 1.04;
+  BOX.dist = tw('8888', 84, 700) + 4;
+  BOX.unit = tw('MMMM', 42, 600);
+  BOX.road = tw('ABCDEFGHIJKLMN', 24, 500) + 6;
+  const ic = 205; // centro del texto grande
+  Object.assign($('info').style, { left: (ic - BOX.info / 2) + 'px', width: BOX.info + 'px' });
+  Object.assign($('dist').style, { left: (196 - BOX.dist) + 'px', width: BOX.dist + 'px' });
+  Object.assign($('unit').style, { left: '202px', width: BOX.unit + 'px' });
+  Object.assign($('road').style, { width: BOX.road + 'px' });
+}
+// La calle: corta por palabras en 2 líneas; si una palabra no cabe, 1 línea con "..."
+function wrapRoad(text) {
+  if (!text) return '';
+  const words = text.split(/\s+/), lines = [''];
+  for (const w of words) {
+    const cur = lines[lines.length - 1], next = cur ? cur + ' ' + w : w;
+    if (tw(next, 24, 500) <= BOX.road) { lines[lines.length - 1] = next; continue; }
+    if (!cur) { // palabra sola que no cabe
+      let s = w; while (s && tw(s + '...', 24, 500) > BOX.road) s = s.slice(0, -1);
+      return s + '...';
+    }
+    if (lines.length === 2) { let s = cur; while (s && tw(s + '...', 24, 500) > BOX.road) s = s.slice(0, -1); lines[1] = s + '...'; return lines.join('\n'); }
+    lines.push(w);
+    if (tw(w, 24, 500) > BOX.road) { let s = w; while (s && tw(s + '...', 24, 500) > BOX.road) s = s.slice(0, -1); lines[1] = s + '...'; return lines.join('\n'); }
+  }
+  return lines.join('\n');
+}
+
+// ---------------------------------------------------------------- dibujo
+function setText(id, t) {
+  const el = $(id);
+  if (id === 'dist') el.innerHTML = t ? `<span style="position:absolute;right:0;top:0">${String(t).replace(/</g, '&lt;')}</span>` : '';
+  else el.textContent = t || '';
+  el.style.display = t ? '' : 'none';
+}
+let spinTimer = null, spinN = 0;
+function draw(f) {
+  clearInterval(spinTimer); spinTimer = null;
+  if (!f) { // pantalla normal de la moto
+    ['icon', 'flag', 'eta', 'd2t', 'info', 'dist', 'unit', 'road'].forEach(id => $(id).style.display = 'none');
+    $('moto').style.display = ''; $('moto').textContent = '(tablero normal de la moto)';
+    $('gps').style.cssText = gpsCss('full');
+    return;
+  }
+  $('moto').style.display = 'none';
+  if (f.icon === 'SPIN') {
+    const ms = +$('spin').value;
+    if (ms) {
+      spinN = 0;
+      const tick = () => { spinN = (spinN % 8) + 1; $('icon').innerHTML = iconSvg('RAB_SECT_' + (spinN * 2) + '_RH'); };
+      tick(); spinTimer = setInterval(tick, ms);
+    } else $('icon').innerHTML = iconSvg('UNDEFINED');
+    $('icon').style.display = '';
+  } else if (f.icon) { $('icon').innerHTML = iconSvg(f.icon); $('icon').style.display = ''; }
+  else $('icon').style.display = 'none';
+  const showFlag = $('smallFlag').checked || f.eta || f.d2t;
+  $('flag').innerHTML = `<svg viewBox="0 0 100 100" width="100%" height="100%">${flagSvg(4)}</svg>`;
+  $('flag').style.display = showFlag ? '' : 'none';
+  setText('eta', f.eta); setText('d2t', f.d2t); setText('info', f.info);
+  setText('dist', f.dist); setText('unit', f.unit); setText('road', wrapRoad(f.road));
+  $('gps').style.cssText = gpsCss(f.gps || 'full');
+}
+function gpsCss(v) {
+  if (v === 'off') return 'display:none';
+  return v === 'half' ? `color:${INK};border:2px solid ${INK};opacity:.55;line-height:16px` : `background:${INK};color:#0b0d10`;
+}
+function drawTach() {
+  // Arco del tacómetro a la derecha (solo decorativo): 0 abajo, 8 arriba
+  let s = '';
+  const cx = 250, cy = 215, R = 165, A0 = 225, A1 = 105;
+  const at = (k, r) => { const a = (A0 + (A1 - A0) * k) * Math.PI / 180; return [cx + Math.cos(a) * r, cy - Math.sin(a) * r]; };
+  for (let i = 0; i <= 40; i++) {
+    const big = i % 5 === 0, [x1, y1] = at(i / 40, R), [x2, y2] = at(i / 40, R - (big ? 24 : 12));
+    s += `<line x1="${x1}" y1="${y1}" x2="${x2}" y2="${y2}" stroke="${INK}" stroke-width="${big ? 5 : 2}"/>`;
+  }
+  ['0', '2', '4', '6', '8'].forEach((t, i) => {
+    const [x, y] = at(i / 4, R + 26);
+    s += `<text x="${x}" y="${y + 11}" fill="${INK}" font-size="32" font-weight="700" text-anchor="middle" font-family="Saira Semi Condensed">${t}</text>`;
+  });
+  $('tach').innerHTML = s;
+}
+
+// ---------------------------------------------------------------- lector de Maps (igual al que tendrá la v1.12)
+function simple(t) { return t.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, ''); }
+function maneuverOf(text) {
+  const t = simple(text);
+  const right = /derech|right/.test(t), left = /izquierd|left/.test(t);
+  const side = left && !right ? 'LEFT' : 'RIGHT';
+  const ord = /(\d+)\.?\s*(a|ª)?\s*salida/.exec(t);
+  if (/rotonda|glorieta|roundabout/.test(t)) {
+    const words = { primera: 1, segunda: 2, tercera: 3, cuarta: 4, quinta: 5 };
+    let exit = ord ? +ord[1] : 2;
+    for (const [w, n] of Object.entries(words)) if (t.includes(w)) exit = n;
+    return 'RAB_SECT_' + Math.min(16, exit * 4) + '_RH';
+  }
+  if (/cambio de sentido|media vuelta|vuelta en u/.test(t)) return 'UTURN_' + side;
+  if (/rampa|salida|exit/.test(t)) return 'LEAVE_HIGHWAY_' + side + '_LANE';
+  if (/incorpora/.test(t)) return 'ENTER_HIGHWAY_' + side + '_LANE';
+  if (/mantente|mantenerse/.test(t)) return right || left ? 'KEEP_' + side : 'KEEP_MIDDLE';
+  if (/levemente|ligeramente/.test(t)) return 'LIGHT_' + side;
+  if (/bruscamente|cerrada/.test(t)) return 'HEAVY_' + side;
+  if (/(gira|dobla|vira)/.test(t) && (right || left)) return 'QUITE_' + side;
+  if (/dirigete|sal del aparcamiento|sal del estacionamiento|continua|sigue|recto/.test(t)) return 'GO_STRAIGHT';
+  return null;
+}
+function roadOf(text) {
+  let m = /\bhacia\s+(.+)$/i.exec(text) || /en direcci[oó]n(?:\s+a)?\s+(.+)$/i.exec(text) || /incorp\S*\s+a\s+(.+)$/i.exec(text);
+  return m ? shortRoad(m[1]) : null;
+}
+function shortRoad(r) {
+  return r.replace(/\bAvenida\b/g, 'Av.').replace(/\bAutopista\b/g, 'Autop.').replace(/\bPasaje\b/g, 'Pje.').replace(/\/.*$/, '').trim();
+}
+function parseMaps(raw) {
+  const parts = raw.split('|').map(s => s.trim()).filter(Boolean);
+  const s = simple(raw);
+  const eta = (/llegada:\s*(\d{1,2}:\d{2})/i.exec(raw) || [])[1] || null;
+  if (/iniciando/.test(s)) return { kind: 'start' };
+  if (/redirigiendo|recalcul|calcular la ruta|nueva ruta|rerout/.test(s)) return { kind: 'reroute', eta };
+  if (/^llegando|has llegado|llegaste/.test(s)) return { kind: 'arrive', road: parts.slice(1).join(' ').replace(/^(a|al)\s+/i, '') };
+  let main = parts[0] || '', dist = null, unit = null;
+  const m = /^([\d.,]+)\s*(m|km)\s*·\s*(.*)$/.exec(main);
+  if (m) { dist = m[1]; unit = m[2]; main = m[3]; }
+  const icon = maneuverOf(main);
+  if (!icon) return dist ? { kind: 'final', dist, unit, road: main, eta } : { kind: 'unknown' };
+  return { kind: 'turn', icon, dist, unit, road: roadOf(main), eta };
+}
+
+// ---------------------------------------------------------------- diseño (lo que irá al TFT)
+const phone = { bat: '72%', net: '4G' };
+function minutesLeft(eta, clock) {
+  if (!eta || !clock) return null;
+  const [a, b] = eta.split(':').map(Number), [c, d] = clock.split(':').map(Number);
+  let left = a * 60 + b - (c * 60 + d); if (left < 0) left += 1440; return left;
+}
+function design(nav, clock) {
+  const corner = $('corner').checked;
+  const base = { eta: corner ? phone.bat : '', d2t: corner ? phone.net : '' };
+  switch (nav.kind) {
+    case 'start': return { icon: 'START', [$('slot').value]: $('wStart').value };
+    case 'reroute': return { icon: 'SPIN', [$('slot').value]: $('wReroute').value };
+    case 'arrive': return { icon: 'END', [$('slot').value]: $('wEnd').value };
+    case 'final': return { ...base, icon: 'END', dist: nav.dist, unit: nav.unit, road: nav.road };
+    case 'turn': {
+      const left = minutesLeft(nav.eta, clock);
+      const mins = left == null ? '' : left === 0 ? '(ya)' : left >= 60 ? `(${Math.floor(left / 60)}h${String(left % 60).padStart(2, '0')})` : `(${left}min)`;
+      return { ...base, icon: nav.icon, dist: nav.dist, unit: nav.unit, road: [nav.road, nav.eta, mins].filter(Boolean).join(' ') };
+    }
+    default: return { ...base, icon: 'UNDEFINED', road: '' };
+  }
+}
+
+// ---------------------------------------------------------------- reproductor
+let steps = [], idx = 0, timer = null, paused = false;
+function addMin(clock, sec) { const [h, m] = clock.split(':').map(Number); const t = h * 3600 + m * 60 + sec; return `${String(Math.floor(t / 3600) % 24).padStart(2, '0')}:${String(Math.floor(t / 60) % 60).padStart(2, '0')}`; }
+function countdownSteps(raw, nav, clock, ms, label) {
+  // Maps baja los metros a medida que avanzas: lo simulamos en 4 pasos
+  if (nav.kind !== 'turn' && nav.kind !== 'final' || !nav.dist || nav.unit !== 'm') return [{ raw, nav, clock, ms, label }];
+  const d0 = parseInt(nav.dist, 10), out = [];
+  [1, .7, .45, .2].forEach((k, i) => {
+    const d = Math.max(10, Math.round(d0 * k / 10) * 10);
+    out.push({ raw: i ? raw.replace(/^[\d.,]+\s*m/, d + ' m') : raw, nav: { ...nav, dist: String(d) }, clock, ms: ms / 4, label });
+  });
+  return out;
+}
+function buildDemo() {
+  const seq = [
+    ['Iniciando navegación…', 'Inicio', 1500],
+    ['Dirígete hacia Los Aromos | Llegada: 14:06', 'Primera indicación', 3000],
+    ['450 m · Gira a la derecha hacia Los Castaños | Llegada: 14:06', 'Giro con cuenta de metros', 5000],
+    ['Redirigiendo... | Llegada: ', 'Recalculando', 4000],
+    ['350 m · Gira a la derecha hacia Las Acacias | Llegada: 14:07', 'Nueva ruta', 4000],
+    ['Utiliza el carril izquierdo para tomar la rampa en dirección Al Sur | Llegada: 14:05', 'Rampa por la izquierda (antes salía a la derecha)', 3500],
+    ['2,6 km · Toma la salida hacia Circunvalación/Puerto | Llegada: 14:05', 'Autopista', 3000],
+    ['160 m · Dr. Ejemplo 100 | Llegada: 14:04', 'Llegando (cuadra final)', 5000],
+    ['Llegando | a Dr. Ejemplo 100', 'Fin (en la moto: 30 s)', 6000],
+  ];
+  let clock = '13:54', out = [];
+  seq.forEach(([raw, label, ms]) => { out.push(...countdownSteps(raw, parseMaps(raw), clock, ms, label)); });
+  return out;
+}
+const ROUTE = `13:54:43 Iniciando navegación…
+13:54:43 Dirígete hacia Los Aromos | Llegada: 14:06
+13:55:02 450 m · Gira a la derecha hacia Los Castaños | Llegada: 14:06
+13:55:28 Redirigiendo... | Llegada:
+13:55:29 Dirígete hacia Pje. 12 | Llegada: 14:07
+13:55:29 350 m · Gira a la derecha hacia Las Acacias | Llegada: 14:07
+13:56:05 250 m · Gira a la izquierda hacia Av. Los Pinos | Llegada: 14:06
+13:56:30 400 m · Gira a la derecha hacia Av. Central | Llegada: 14:05
+13:57:07 2,5 km · Gira a la derecha hacia Av. del Parque | Llegada: 14:05
+13:59:31 Redirigiendo... | Llegada:
+13:59:32 Dirígete hacia Camino Viejo | Llegada: 14:05
+13:59:32 600 m · Gira a la izquierda hacia Av. Los Olmos | Llegada: 14:05
+14:00:10 Redirigiendo... | Llegada:
+14:00:11 80 m · Incorpórate a Av. Los Olmos | Llegada: 14:08
+14:00:50 Sal del aparcamiento en dirección a Av. Los Olmos | Llegada: 14:05
+14:01:03 Incorpórate a Av. Los Olmos | Llegada: 14:05
+14:01:06 Utiliza el carril izquierdo para tomar la rampa en dirección Al Sur | Llegada: 14:05
+14:01:07 180 m · Incorpórate a Autop. Norte/Ruta 9 | Llegada: 14:05
+14:01:16 2,6 km · Toma la salida hacia Circunvalación/Puerto | Llegada: 14:05
+14:02:30 140 m · Incorpórate a Av. Los Olmos | Llegada: 14:05
+14:02:39 750 m · Utiliza el carril derecho para tomar la rampa en dirección Al Oriente | Llegada: 14:05
+14:03:31 150 m · Incorpórate a Av. Circunvalación | Llegada: 14:04
+14:04:04 160 m · Dr. Ejemplo 100 | Llegada: 14:04
+14:04:14 Llegando | a Dr. Ejemplo 100
+14:04:18 FIN`;
+function buildRoute() {
+  const lines = ROUTE.split('\n').map(l => { const m = /^(\d\d:\d\d):(\d\d) (.*)$/.exec(l); return { t: m[1], s: +m[2], raw: m[3].trim() }; });
+  const sec = l => { const [h, m] = l.t.split(':').map(Number); return h * 3600 + m * 60 + l.s; };
+  const out = [];
+  for (let i = 0; i < lines.length - 1; i++) {
+    const real = sec(lines[i + 1]) - sec(lines[i]);
+    let ms = Math.min(5000, Math.max(1500, real * 1000 / 8));
+    const nav = parseMaps(lines[i].raw);
+    if (nav.kind === 'arrive') ms = 6000;
+    out.push(...countdownSteps(lines[i].raw, nav, lines[i].t, ms, `Ruta real ${lines[i].t}:${String(lines[i].s).padStart(2, '0')} · ${real} s reales`));
+  }
+  return out;
+}
+function withExtras(list) {
+  // Inicio: se mantiene un mínimo (Maps lo cambia en menos de 1 s)
+  const hold = +$('holdStart').value;
+  list.forEach(s => { if (s.nav && s.nav.kind === 'start') s.ms = Math.max(hold || 400, 400); });
+  const out = [];
+  if ($('countdown').checked) ['3', '2', '1'].forEach(n => out.push({ fields: { dist: n, gps: 'full' }, ms: 1000, label: 'Cuenta regresiva', raw: '' }));
+  out.push(...list);
+  out.push({ fields: null, ms: 3000, label: 'Pantalla devuelta a la moto', raw: '' });
+  return out;
+}
+function show(step) {
+  const clock = step.clock || '13:54';
+  $('clock').textContent = clock;
+  draw(step.fields !== undefined ? step.fields : design(step.nav, clock));
+  $('cap').innerHTML = `<b>${step.label || ''}</b>` + (step.raw ? `<br>Maps: «${step.raw.replace(/</g, '&lt;')}»` : '');
+}
+function play(list) {
+  clearTimeout(timer); steps = withExtras(list); idx = 0; paused = false; $('bPause').textContent = '⏸ Pausa'; next();
+}
+function next() {
+  if (idx >= steps.length) { $('cap').innerHTML += '<br><i>Fin de la secuencia.</i>'; return; }
+  const s = steps[idx++]; show(s);
+  if (!paused) timer = setTimeout(next, s.ms / +$('speed').value);
+}
+$('bDemo').onclick = () => play(buildDemo());
+$('bRoute').onclick = () => play(buildRoute());
+$('bPause').onclick = () => {
+  paused = !paused; $('bPause').textContent = paused ? '▶ Seguir' : '⏸ Pausa';
+  clearTimeout(timer); if (!paused) next();
+};
+$('bStep').onclick = () => { paused = true; $('bPause').textContent = '▶ Seguir'; clearTimeout(timer); if (idx < steps.length) show(steps[idx++]); };
+$('bShow').onclick = () => {
+  clearTimeout(timer); paused = true;
+  const t = $('json').value.trim();
+  try {
+    if (t.startsWith('{')) {
+      const ui = JSON.parse(t).UpdateUI || {};
+      const v = k => ui[k] && ui[k].Visibility !== 'off' ? (ui[k].Text || '') : '';
+      draw({ icon: ui.TurnIcon && ui.TurnIcon.Visibility !== 'off' ? ui.TurnIcon.Image : null, eta: v('ETA'), d2t: v('Dist2Target'),
+        info: v('TurnInfo'), dist: v('TurnDist'), unit: v('TurnDistUnit'), road: v('TurnRoad'), gps: ui.GpsIcon ? ui.GpsIcon.Visibility : 'full' });
+      $('cap').innerHTML = '<b>JSON pegado</b>';
+    } else { const nav = parseMaps(t); show({ nav, raw: t, label: 'Texto de Maps → ' + nav.kind }); }
+  } catch (e) { $('cap').textContent = 'No pude leerlo: ' + e.message; }
+};
+['slot', 'wStart', 'wReroute', 'wEnd', 'spin', 'corner', 'smallFlag'].forEach(id => $(id).addEventListener('change', () => { if (idx > 0 && steps[idx - 1]) show(steps[idx - 1]); }));
+
+function fit() { const w = $('scr').clientWidth; $('tft').style.transform = `scale(${w / 520})`; }
+window.addEventListener('resize', fit);
+(document.fonts ? document.fonts.ready : Promise.resolve()).then(() => {
+  calibrate(); drawTach(); fit();
+  show({ nav: parseMaps('350 m · Gira a la derecha hacia Las Acacias | Llegada: 14:20'), clock: '13:54', label: 'Vista de ejemplo', raw: '350 m · Gira a la derecha hacia Las Acacias | Llegada: 14:20' });
+});
+fit();
+</script>
+</body>
+</html>
