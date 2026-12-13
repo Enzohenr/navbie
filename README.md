@@ -1,7 +1,7 @@
 # NavBie
 
 App Android que muestra la navegación de Google Maps en la pantalla TFT de una
-**KTM 390 Adventure** con KTM MY RIDE clásico (Waze está en prueba).
+**KTM 390 Adventure** con KTM MY RIDE clásico (Waze se supone que funciona nunca lo probé 😅).
 Junto a la flecha y la distancia, el tablero muestra la hora de llegada, los minutos
 que faltan, la batería del celular y la del intercomunicador.
 
@@ -24,7 +24,7 @@ propia moto; no usa código ni archivos de KTM.
 
 ## Con qué funciona
 
-- KTM 390 Adventure de segunda generación (2020-2023) con KTM MY RIDE clásico
+- KTM 390 Adventure de segunda generación (2020-2023) 
   (Bluetooth 2.1, sin BLE). Las motos con el sistema nuevo de KTM no sirven.
 - Android 8 o más nuevo. Probado en Android 16.
 - Intercomunicador opcional: si Android conoce su batería, se muestra como `I 80%`.
